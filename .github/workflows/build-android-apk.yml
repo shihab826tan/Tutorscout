@@ -1,0 +1,161 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: 'Live HTTPS URL of your TutorScout app'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: Build Android 11+ APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Accept Android SDK licenses
+        shell: bash
+        run: |
+          if [ -n "${ANDROID_HOME:-}" ] && [ -x "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          fi
+
+      - name: Prepare Capacitor Android wrapper
+        env:
+          TARGET_APP_URL: ${{ inputs.app_url || vars.APP_URL || 'https://ais-pre-7myzxnsqkghpbj5m6diryo-835082496240.asia-northeast1.run.app' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf android-build
+          mkdir -p android-build/www
+
+          cat > android-build/package.json <<'EOF'
+          {
+            "name": "tutorscout-android",
+            "version": "1.0.0",
+            "private": true
+          }
+          EOF
+
+          cat > android-build/www/index.html <<'EOF'
+          <!doctype html>
+          <html lang="en">
+            <head>
+              <meta charset="UTF-8" />
+              <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+              <title>TutorScout</title>
+              <style>
+                body {
+                  margin: 0;
+                  min-height: 100vh;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  background: #f8fafc;
+                  color: #0f172a;
+                  font-family: system-ui, -apple-system, sans-serif;
+                  padding: 24px;
+                  text-align: center;
+                }
+                .card {
+                  max-width: 340px;
+                  background: #ffffff;
+                  border: 1px solid #e2e8f0;
+                  border-radius: 16px;
+                  padding: 28px 24px;
+                }
+                h1 {
+                  margin: 0 0 8px;
+                  font-size: 20px;
+                  color: #0f766e;
+                }
+                p {
+                  margin: 0 0 18px;
+                  font-size: 14px;
+                  line-height: 1.5;
+                  color: #475569;
+                }
+                button {
+                  border: 0;
+                  border-radius: 10px;
+                  background: #0f766e;
+                  color: #ffffff;
+                  font-size: 14px;
+                  font-weight: 600;
+                  padding: 10px 18px;
+                }
+              </style>
+            </head>
+            <body>
+              <div class="card">
+                <h1>TutorScout</h1>
+                <p>Unable to reach your TutorScout server. Check your internet connection and tap Retry.</p>
+                <button type="button" onclick="window.location.reload()">Retry</button>
+              </div>
+            </body>
+          </html>
+          EOF
+
+          cd android-build
+          npm install --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+
+          node -e '
+            const fs = require("node:fs");
+            const rawUrl = (process.env.TARGET_APP_URL || "").trim();
+            const parsed = new URL(rawUrl);
+            if (parsed.protocol !== "https:") {
+              throw new Error("TARGET_APP_URL must use https://");
+            }
+            const config = {
+              appId: "app.tutorscout.mobile",
+              appName: "TutorScout",
+              webDir: "www",
+              server: {
+                url: parsed.toString().replace(/\/$/, ""),
+                cleartext: false
+              },
+              android: {
+                allowMixedContent: false,
+                backgroundColor: "#F8FAFC"
+              }
+            };
+            fs.writeFileSync("capacitor.config.json", JSON.stringify(config, null, 2));
+          '
+
+          npx cap add android
+          npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android-build/android
+        shell: bash
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tutorscout-android-apk
+          path: android-build/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
