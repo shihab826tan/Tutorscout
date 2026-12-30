@@ -15,7 +15,9 @@ import {
   INITIAL_SOURCES,
   INITIAL_TRAINER_MESSAGES,
 } from './data/seedData';
-import { Sidebar, MobileMenuTrigger } from './components/Sidebar';
+import { Sidebar } from './components/Sidebar';
+import { MobileBottomNav } from './components/MobileBottomNav';
+import { OfflineBanner } from './components/OfflineBanner';
 import { MatchesView } from './components/MatchesView';
 import { SourcesView } from './components/SourcesView';
 import { TrainerView } from './components/TrainerView';
@@ -58,8 +60,19 @@ const VIEW_TITLES: Record<AppRouteState['tab'], { title: string; subtitle: strin
   },
 };
 
+const VALID_TABS: ReadonlyArray<AppRouteState['tab']> = ['matches', 'sources', 'trainer', 'permissions'];
+
+function getInitialTabFromUrl(): AppRouteState['tab'] {
+  if (typeof window === 'undefined') return 'matches';
+  const param = new URLSearchParams(window.location.search).get('tab');
+  if (param && VALID_TABS.includes(param as AppRouteState['tab'])) {
+    return param as AppRouteState['tab'];
+  }
+  return 'matches';
+}
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState<AppRouteState['tab']>('matches');
+  const [activeTab, setActiveTab] = useState<AppRouteState['tab']>(getInitialTabFromUrl);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [sources, setSources] = useState<TuitionSource[]>(() =>
@@ -416,10 +429,9 @@ export default function App() {
 
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top bar */}
-        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200">
-          <div className="px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200 pt-safe">
+          <div className="px-4 sm:px-8 h-14 lg:h-16 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
-              <MobileMenuTrigger onOpen={() => setMobileMenuOpen(true)} />
               <div className="min-w-0">
                 <h1 className="font-display text-lg font-semibold text-slate-900 truncate">
                   {headerInfo.title}
@@ -434,7 +446,7 @@ export default function App() {
                 setAnalyzeError(null);
                 setAnalyzeOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-teal-700 rounded-lg hover:bg-teal-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 text-xs font-medium text-white bg-teal-700 rounded-lg hover:bg-teal-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
             >
               <Plus className="h-4 w-4" />
               <span>Analyze posts</span>
@@ -442,8 +454,14 @@ export default function App() {
           </div>
         </header>
 
+        <OfflineBanner />
+
         {/* Main view */}
-        <main className="flex-1 px-4 sm:px-8 py-6 max-w-[1440px] w-full mx-auto">
+        <main
+          className={`flex-1 px-4 sm:px-8 pt-6 max-w-[1440px] w-full mx-auto ${
+            activeTab === 'trainer' ? 'pb-16 lg:pb-6' : 'pb-24 lg:pb-6'
+          }`}
+        >
           {activeTab === 'matches' && (
             <MatchesView
               matches={matches}
@@ -518,13 +536,19 @@ export default function App() {
         onAnalyze={handleAnalyzePosts}
       />
 
+      <MobileBottomNav
+        activeTab={activeTab}
+        onSelectTab={handleSelectTab}
+        strongCount={strongCount}
+      />
+
       {toast && (
         <button
           type="button"
           role="status"
           aria-live="polite"
           onClick={() => setToast(null)}
-          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 text-xs font-medium text-white bg-slate-900 rounded-lg shadow-lg max-w-[90vw] sm:max-w-md cursor-pointer"
+          className="fixed bottom-20 lg:bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 text-xs font-medium text-white bg-slate-900 rounded-lg shadow-lg max-w-[90vw] sm:max-w-md cursor-pointer"
         >
           {toast}
         </button>

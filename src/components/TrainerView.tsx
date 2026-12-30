@@ -55,7 +55,7 @@ export function TrainerView({
   const isFreshConversation = messages.length <= 1;
 
   return (
-    <div className="flex flex-col min-h-[calc(100vh-4rem-3rem)] max-w-3xl mx-auto w-full">
+    <div className="flex flex-col min-h-[calc(100vh-3.5rem-4rem-3rem)] lg:min-h-[calc(100vh-4rem-3rem)] max-w-3xl mx-auto w-full">
       {/* Subtle top action row — no box */}
       <div className="flex items-center justify-between pb-4 text-xs text-slate-500">
         <span>Everything you tell me here is remembered for future post scans.</span>
@@ -137,7 +137,7 @@ export function TrainerView({
       </div>
 
       {/* Docked bottom message composer */}
-      <div className="sticky bottom-0 bg-slate-50/95 backdrop-blur-sm pt-3 pb-1">
+      <div className="sticky bottom-16 lg:bottom-0 bg-slate-50/95 backdrop-blur-sm pt-3 pb-2">
         <form
           onSubmit={handleSubmit}
           className="flex items-end gap-2 bg-white border border-slate-200 rounded-2xl px-4 py-2.5 shadow-xs focus-within:border-teal-600 focus-within:ring-2 focus-within:ring-teal-600/15 transition-all"

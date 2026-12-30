@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Loader2, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
 import type { FacebookAuthStatus } from '../types';
 import { isTrustedOAuthOrigin } from '../utils/oauthOrigin';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface PermissionsViewProps {
   fbStatus: FacebookAuthStatus;
@@ -331,6 +332,8 @@ export function PermissionsView({
           </div>
         </div>
       </section>
+
+      <PWAInstallButton variant="card" />
     </div>
   );
 }

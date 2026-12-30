@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#0F766E"/>
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Stylized graduation cap diamond -->
+    <path d="M256 140 L396 208 L256 276 L116 208 Z" fill="#FFFFFF" stroke="none"/>
+    <!-- Cap base -->
+    <path d="M174 246 V318 C174 342 211 364 256 364 C301 364 338 342 338 318 V246" stroke-width="26"/>
+    <!-- Tassel cord -->
+    <path d="M396 208 V308" stroke-width="22"/>
+    <circle cx="396" cy="322" r="14" fill="#99F6E4" stroke="none"/>
+    <!-- Subtle scout check arc -->
+    <circle cx="256" cy="208" r="12" fill="#0F766E" stroke="none"/>
+  </g>
+</svg>

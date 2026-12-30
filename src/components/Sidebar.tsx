@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { AppRouteState } from '../types';
 import { TUTOR_AVATAR_URL } from '../data/seedData';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface SidebarProps {
   activeTab: AppRouteState['tab'];
@@ -129,7 +130,8 @@ export function Sidebar({
         </nav>
       </div>
 
-      <div className="px-5 py-4 border-t border-slate-100">
+      <div className="px-5 py-4 border-t border-slate-100 space-y-3">
+        <PWAInstallButton variant="sidebar" />
         <div className="flex items-center gap-3">
           {imgFailed ? (
             <div
