@@ -40,7 +40,7 @@ jobs:
             yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
           fi
 
-      - name: Prepare Capacitor Android wrapper
+      - name: Build Capacitor Android app with TutorScout branding & Share handler
         env:
           TARGET_APP_URL: ${{ inputs.app_url || vars.APP_URL || 'https://ais-pre-7myzxnsqkghpbj5m6diryo-835082496240.asia-northeast1.run.app' }}
         shell: bash
@@ -48,6 +48,7 @@ jobs:
           set -euo pipefail
           rm -rf android-build
           mkdir -p android-build/www
+          cp android-app/www/index.html android-build/www/index.html
 
           cat > android-build/package.json <<'EOF'
           {
@@ -55,65 +56,6 @@ jobs:
             "version": "1.0.0",
             "private": true
           }
-          EOF
-
-          cat > android-build/www/index.html <<'EOF'
-          <!doctype html>
-          <html lang="en">
-            <head>
-              <meta charset="UTF-8" />
-              <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-              <title>TutorScout</title>
-              <style>
-                body {
-                  margin: 0;
-                  min-height: 100vh;
-                  display: flex;
-                  align-items: center;
-                  justify-content: center;
-                  background: #f8fafc;
-                  color: #0f172a;
-                  font-family: system-ui, -apple-system, sans-serif;
-                  padding: 24px;
-                  text-align: center;
-                }
-                .card {
-                  max-width: 340px;
-                  background: #ffffff;
-                  border: 1px solid #e2e8f0;
-                  border-radius: 16px;
-                  padding: 28px 24px;
-                }
-                h1 {
-                  margin: 0 0 8px;
-                  font-size: 20px;
-                  color: #0f766e;
-                }
-                p {
-                  margin: 0 0 18px;
-                  font-size: 14px;
-                  line-height: 1.5;
-                  color: #475569;
-                }
-                button {
-                  border: 0;
-                  border-radius: 10px;
-                  background: #0f766e;
-                  color: #ffffff;
-                  font-size: 14px;
-                  font-weight: 600;
-                  padding: 10px 18px;
-                }
-              </style>
-            </head>
-            <body>
-              <div class="card">
-                <h1>TutorScout</h1>
-                <p>Unable to reach your TutorScout server. Check your internet connection and tap Retry.</p>
-                <button type="button" onclick="window.location.reload()">Retry</button>
-              </div>
-            </body>
-          </html>
           EOF
 
           cd android-build
@@ -143,6 +85,43 @@ jobs:
           '
 
           npx cap add android
+
+          # Apply checked-in TutorScout adaptive launcher icons and Share handler
+          cp -r ../android-app/res/* android/app/src/main/res/
+          cp ../android-app/MainActivity.java android/app/src/main/java/app/tutorscout/mobile/MainActivity.java
+
+          # Register ACTION_SEND text/plain intent filter and status bar theme color
+          node -e '
+            const fs = require("node:fs");
+            const manifestPath = "android/app/src/main/AndroidManifest.xml";
+            let xml = fs.readFileSync(manifestPath, "utf8");
+            if (!xml.includes("android.intent.action.SEND")) {
+              const intentBlock = `
+                <intent-filter>
+                    <action android:name="android.intent.action.SEND" />
+                    <category android:name="android.intent.category.DEFAULT" />
+                    <data android:mimeType="text/plain" />
+                </intent-filter>`;
+              const target = "</activity>";
+              const idx = xml.indexOf(target);
+              if (idx === -1) throw new Error("Could not locate </activity> in AndroidManifest.xml");
+              xml = xml.slice(0, idx) + intentBlock + "\n        " + xml.slice(idx);
+              fs.writeFileSync(manifestPath, xml, "utf8");
+            }
+
+            const stylesPath = "android/app/src/main/res/values/styles.xml";
+            if (fs.existsSync(stylesPath)) {
+              let styles = fs.readFileSync(stylesPath, "utf8");
+              if (!styles.includes("android:statusBarColor")) {
+                styles = styles.replace(
+                  /<style name="AppTheme\.NoActionBar"[^>]*>/,
+                  (match) => `${match}\n        <item name="android:statusBarColor">#0F766E</item>`
+                );
+                fs.writeFileSync(stylesPath, styles, "utf8");
+              }
+            }
+          '
+
           npx cap sync android
 
       - name: Build debug APK

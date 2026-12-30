@@ -102,8 +102,38 @@ export default function App() {
 
   const [analyzeOpen, setAnalyzeOpen] = useState(false);
   const [analyzeSourceId, setAnalyzeSourceId] = useState<string | null>(null);
+  const [sharedDraftText, setSharedDraftText] = useState<string | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
+
+  const handleConsumeSharedDraft = useCallback(() => {
+    setSharedDraftText(null);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const sharedPost = params.get('shared_post')?.trim() || '';
+    const sharedTitle = params.get('shared_title')?.trim() || '';
+    const sharedUrl = params.get('shared_url')?.trim() || '';
+    const combined = [sharedTitle, sharedPost, sharedUrl]
+      .filter((part, idx, arr) => part.length > 0 && arr.indexOf(part) === idx)
+      .join('\n');
+
+    if (combined) {
+      setSharedDraftText(combined.slice(0, 4000));
+      setAnalyzeSourceId('custom');
+      setAnalyzeError(null);
+      setAnalyzeOpen(true);
+
+      params.delete('shared_post');
+      params.delete('shared_title');
+      params.delete('shared_url');
+      const nextSearch = params.toString();
+      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
+      window.history.replaceState({}, '', nextUrl);
+    }
+  }, []);
 
   const [training, setTraining] = useState(false);
   const [trainerError, setTrainerError] = useState<string | null>(null);
@@ -530,6 +560,8 @@ export default function App() {
         open={analyzeOpen}
         sources={sources}
         initialSourceId={analyzeSourceId}
+        initialText={sharedDraftText}
+        onConsumeInitialText={handleConsumeSharedDraft}
         analyzing={analyzing}
         error={analyzeError}
         onClose={() => setAnalyzeOpen(false)}

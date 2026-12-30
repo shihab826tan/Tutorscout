@@ -8,6 +8,8 @@ interface AnalyzeModalProps {
   open: boolean;
   sources: TuitionSource[];
   initialSourceId: string | null;
+  initialText?: string | null;
+  onConsumeInitialText?: () => void;
   analyzing: boolean;
   error: string | null;
   onClose: () => void;
@@ -18,6 +20,8 @@ export function AnalyzeModal({
   open,
   sources,
   initialSourceId,
+  initialText,
+  onConsumeInitialText,
   analyzing,
   error,
   onClose,
@@ -34,8 +38,12 @@ export function AnalyzeModal({
     if (open) {
       setSelectedSourceId(initialSourceId || sources[0]?.id || 'custom');
       setLocalError(null);
+      if (initialText && initialText.trim()) {
+        setRawBatch(initialText.trim());
+        onConsumeInitialText?.();
+      }
     }
-  }, [open, initialSourceId, sources]);
+  }, [open, initialSourceId, initialText, onConsumeInitialText, sources]);
 
   if (!open) return null;
 

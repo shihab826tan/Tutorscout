@@ -73,6 +73,15 @@ export default defineConfig(() => {
               icons: [{ src: '/pwa-192x192.png', sizes: '192x192' }],
             },
           ],
+          share_target: {
+            action: '/',
+            method: 'GET',
+            params: {
+              title: 'shared_title',
+              text: 'shared_post',
+              url: 'shared_url',
+            },
+          },
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,woff,woff2}'],
