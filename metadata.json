@@ -1,0 +1,6 @@
+{
+  "name": "TutorScout",
+  "description": "AI-powered tuition job finder that analyzes Facebook groups, pages, and social feeds using your custom-trained matching criteria.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
